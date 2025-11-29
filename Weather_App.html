@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast App</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --text-color: #333;
+            --background-color: rgba(255, 255, 255, 0.8);
+            /* FIXED: Removed space in rgba */
+            --card-background: rgba(0, 0, 0, 0.6);
+            --error-color: #e74c3c;
+        }
+
+        /* FIXED: Changed 'Body' to 'body' */
+        body {
+            display: flex;
+            flex-direction: column;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            background: url(https://source.unsplash.com/1600x900/?nature,water) no-repeat center center fixed;
+            background-size: cover;
+            transition: background-color 0.3s, color 0.3s;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-size: 16px; /* Set a base font size for accessibility */
+        }
+
+        /* FIXED: Simplified dark mode to just use body.dark-mode */
+        body.dark-mode {
+            background-color: #121212;
+            color: #e0e0e0;
+        }
+
+        /* FIXED: Merged duplicate .header definitions into one */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--background-color);
+            padding: 1em;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* FIXED: Correct dark mode for header */
+        body.dark-mode .header {
+            background-color: #1a1a1a;
+            color: #e0e0e0; /* Makes text visible */
+        }
+        
+        body.dark-mode .nav-menu a {
+            color: #e0e0e0;
+        }
+
+        body.dark-mode .search-bar {
+            background-color: #333;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+
+        body.dark-mode .search-button {
+            background-color: #333;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+
+        .weather {
+            background-color: #fff;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .logo {
+            height: 40px;
+            margin-right: 1em;
+            margin-left: 1em;
+        }
+
+        /* FIXED: Simplified dark mode for .weather */
+        body.dark-mode .weather {
+            background-color: #2c2c2c;
+            color: #e0e0e0;
+        }
+
+        .nav-menu ul {
+            list-style: none;
+            display: flex;
+            margin: 0;
+            padding: 0;
+            gap: 1em;
+        }
+
+        .nav-menu a {
+            text-decoration: none;
+            color: var(--secondary-color);
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+
+        .nav-menu a:hover, .nav-menu a:focus {
+            color: var(--primary-color);
+            outline: none;
+        }
+
+        .hamburger-menu {
+            display: none;
+            flex-direction: column;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        .hamburger-icon {
+            width: 25px;
+            height: 3px;
+            background-color: var(--text-color);
+            margin: 4px 0;
+            transition: background-color 0.3s;
+        }
+        
+        body.dark-mode .hamburger-icon {
+            background-color: #e0e0e0;
+        }
+
+        .search-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .search-bar {
+            padding: 0.5em 1em;
+            border-radius: 20px;
+            border: 1px solid #ccc;
+            width: 250px;
+            font-size: 1em;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .search-bar:focus {
+            outline: none;
+            box-shadow: 0 0 5px var(--primary-color);
+        }
+
+        .search-button {
+            background-color: white;
+            color: black;
+            border: 1px solid #ccc;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            margin-left: 0.5em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            font-size: 1.2em; /* For emoji */
+        }
+
+        .search-button:hover, .search-button:focus {
+            background-color: whitesmoke;
+        }
+
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2em;
+            padding: 2em;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .card {
+            background-color: var(--card-background);
+            color: white;
+            border-radius: 15px;
+            padding: 2em;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .weather-icon {
+            width: 100px;
+            height: 100px;
+        }
+
+        .temp {
+            font-size: 2.5em;
+            margin: 0.2em 0;
+        }
+
+        .description {
+            text-transform: capitalize;
+            margin-bottom: 1em;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .forecast {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .forecast h2 {
+            color: white; /* Changed from black to white for visibility on image */
+            text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+            text-align: center;
+            margin-bottom: 1em;
+        }
+
+        .forecast-days {
+            display: flex;
+            justify-content: space-between;
+            gap: 1em;
+            flex-wrap: wrap;
+            margin-bottom: 2em;
+        }
+
+        .forecast-card {
+            background-color: var(--card-background);
+            color: white;
+            border-radius: 10px;
+            padding: 1em;
+            flex: 1 1 calc(30% - 1em);
+            min-width: 150px; /* Ensure readability */
+            margin: 0.5em;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        /* FIXED: Removed unused .day selector */
+
+        .forecast-card:hover {
+            transform: scale(1.05);
+        }
+
+        .metric {
+            margin-top: 0.5em;
+        }
+
+        .metric-icon {
+            width: 30px;
+            height: 30px;
+            margin: 0.5em 0;
+        }
+
+        .settings {
+            background-color: #f3f3f3;
+            color: black;
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        /* FIXED: Consistent dark mode for settings */
+        body.dark-mode .settings {
+            background-color: #333;
+            color: white;
+        }
+
+        body.dark-mode .settings input,
+        body.dark-mode .settings select {
+            background-color: #444;
+            color: white;
+            border: 1px solid #555;
+        }
+
+        body.dark-mode .settings label {
+            color: white;
+        }
+
+        body.dark-mode .settings button {
+            background-color: #444;
+            color: white;
+            border: none;
+        }
+
+        body.dark-mode .settings button:hover {
+            background-color: #555;
+        }
+
+        .setting-group {
+            margin-bottom: 1.5em;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 0.5em;
+        }
+
+        .units-selector,
+        .language-selector {
+            padding: 0.5em;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            width: 100%;
+            max-width: 250px;
+        }
+
+        .notification-toggle {
+            margin-left: 1em;
+        }
+
+        #recentLocationsList {
+            list-style-type: none;
+            padding: 0;
+            margin-top: 1em;
+        }
+
+        #recentLocationsList li {
+            margin-bottom: 0.5em;
+        }
+
+        .recent-locations {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f3f3f3;
+            border-radius: 5px;
+            width: 200px;
+            position: absolute;
+            top: 70px; /* Position below header */
+            right: 20px; /* Position to the right */
+            z-index: 10;
+            color: black;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .recent-location {
+            cursor: pointer;
+            margin: 5px 0;
+            padding: 8px;
+            background-color: #dcdcdc;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .recent-location:hover {
+            background-color: #cfcfcf;
+        }
+
+        /* FIXED: Consistent dark mode */
+        body.dark-mode .recent-locations {
+            background-color: #333;
+            color: white;
+        }
+
+        body.dark-mode .recent-location {
+            background-color: #444;
+            color: white;
+        }
+
+        body.dark-mode .recent-location:hover {
+            background-color: #555;
+        }
+
+        /* FIXED: Changed 'Button' to 'button' */
+        button {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 0.5em 1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .error-message {
+            background-color: var(--error-color);
+            color: white;
+            padding: 1em;
+            border-radius: 5px;
+            margin-top: 1em;
+            text-align: center;
+            display: none;
+            width: 100%;
+        }
+
+        /* FIXED: Renamed to match HTML */
+        .temperature-charts {
+            width: 100%;
+            height: 250px; /* Increased height */
+            margin: 2em 0;
+        }
+
+        @media screen and (max-width: 768px) {
+            .header {
+                flex-wrap: wrap;
+                justify-content: space-between;
+                padding: 1em 0.5em;
+            }
+            
+            .nav-menu {
+                order: 3; /* Move nav to new line */
+                width: 100%;
+            }
+
+            .nav-menu ul {
+                display: none;
+                flex-direction: column;
+                width: 100%;
+                background-color: var(--background-color);
+                position: absolute;
+                top: 65px; /* Adjust based on header height */
+                left: 0;
+                padding: 10px 0;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            
+            body.dark-mode .nav-menu ul {
+                background-color: #2c2c2c;
+            }
+
+            .nav-menu ul.active {
+                display: flex;
+            }
+
+            .hamburger-menu {
+                display: flex;
+                order: 2; /* Position between logo and search */
+            }
+            
+            .search-container {
+                order: 1; /* Keep search first in row */
+                width: auto;
+                flex-grow: 1; /* Allow search to take space */
+                margin-left: 1em;
+            }
+
+            .search-bar {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .logo {
+                order: 0;
+            }
+
+            .forecast-days {
+                flex-direction: column;
+            }
+
+            .forecast-card {
+                flex: 1 1 100%;
+            }
+
+            .recent-locations {
+                position: relative;
+                width: 90%;
+                left: 0;
+                right: 0;
+                margin: 1em auto;
+                top: 0;
+            }
+
+            .main-content {
+                padding: 1em;
+            }
+        }
+
+        /* FIXED: Removed broken/unused media queries for tablet/desktop */
+
+        .high-contrast,
+        body.high-contrast {
+            background: black !important;
+            color: white !important;
+        }
+        
+        .high-contrast .card,
+        .high-contrast .forecast-card,
+        .high-contrast .settings,
+        .high-contrast .recent-locations,
+        .high-contrast .header {
+            background: black !important;
+            color: white !important;
+            border: 1px solid white;
+        }
+        
+        .high-contrast button,
+        .high-contrast input,
+        .high-contrast select {
+            background: black !important;
+            color: white !important;
+            border: 1px solid white;
+        }
+
+        .loading {
+            border: 4px solid var(--primary-color);
+            border-top: 4px solid transparent;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2em auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .search-bar:focus,
+        .units-selector:focus,
+        .language-selector:focus {
+            border-color: var(--primary-color);
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+
+        .card:hover,
+        .forecast-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        /* FIXED: Removed redundant .day-forecast styles */
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header class="header">
+        <img src="logo.png" alt="Weather App Logo" class="logo">
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="#current-weather" data-translate="currentWeather">Current Weather</a></li>
+                <li><a href="#forecast" data-translate="forecastLink">Forecast</a></li>
+                <li><a href="#settings" data-translate="settingsLink">Settings</a></li>
+                <li><a href="#profile">Profile</a></li>
+                <li><a id="themeToggle">Dark Theme</a></li>
+            </ul>
+        </nav>
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Enter city or zip code" class="search-bar" aria-label="Search for a city" list="suggestions" data-translate="searchPlaceholder">
+            <datalist id="suggestions">
+                </datalist>
+            <button id="searchButton" class="search-button" aria-label="Search">🔍</button>
+        </div>
+        <button class="hamburger-menu" aria-label="Toggle navigation">
+            <span class="hamburger-icon"></span>
+            <span class="hamburger-icon"></span>
+            <span class="hamburger-icon"></span>
+        </button>
+    </header>
+
+    <div id="recentLocations" class="recent-locations" style="display: none;"> <h4 data-translate="recentLocations">Recent Locations</h4>
+    </div>
+
+    <main class="main-content">
+        <div id="errorMessage" class="error-message" role="alert" aria-live="assertive"></div>
+        <div id="loadingSpinner" class="loading" style="display: none;"></div>
+
+        <section id="current-weather" class="card weather" style="display: none;"> <h2 class="city"></h2>
+            <img class="weather-icon" src="" alt="Weather condition icon">
+            <p class="description"></p>
+            <h3 class="temp"></h3>
+            <div class="details">
+                <p class="humidity" data-translate="humidity">Humidity: </p>
+                <p class="wind" data-translate="wind">Wind: </p>
+            </div>
+        </section>
+
+         <section id="forecast" class="forecast" style="display: none;"> <h2 data-translate="forecast">3-Day Forecast</h2>
+            <div class="forecast-days" id="forecastDays"></div>
+            <h2 data-translate="hourlyForecast">Hourly Forecast</h2>
+            <canvas id="hourlyForecastChart" class="temperature-charts"></canvas>
+            <div class="accessibility-controls">
+                <button id="increaseFontSize" data-translate="increaseFont">Increase Font Size</button>
+                <button id="decreaseFontSize" data-translate="decreaseFont">Decrease Font Size</button>
+                <button id="highContrastToggle" data-translate="toggleContrast">Toggle High Contrast</button>
+            </div>
+        </section>
+
+        <section id="settings" class="settings">
+            <h2 data-translate="settings">Settings</h2>
+            <div class="setting-group">
+                <label for="units" data-translate="tempUnit">Temperature Unit:</label>
+                <select id="units" class="units-selector">
+                    <option value="C">Celsius</option>
+                    <option value="F">Fahrenheit</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label for="wind-units" data-translate="windUnit">Wind Speed Unit:</label>
+                <select id="wind-units" class="units-selector">
+                    <option value="km/h">km/h</option>
+                    <option value="mph">mph</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label for="language" data-translate="language">Language:</label>
+                <select id="language" class="language-selector">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="ja">日本語</option>
+                    <option value="ru">Русский</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label for="alertsToggle" data-translate="alerts">Weather Alerts:</label>
+                <input type="checkbox" id="alertsToggle" class="notification-toggle">
+                <label for="alertsToggle" data-translate="enableAlerts">Enable Severe Weather Alerts</label>
+            </div>
+            <div class="setting-group">
+                <label for="remindersToggle" data-translate="reminders">Daily Reminders:</label>
+                <input type="checkbox" id="remindersToggle" class="notification-toggle">
+                <label for="remindersToggle" data-translate="enableReminders">Enable Morning Weather Brief</label>
+            </div>
+            <div class="setting-group">
+                <h3 data-translate="locationMgmt">Location Management</h3>
+                <button id="saveLocationBtn" data-translate="saveLocation">Save Current Location</button>
+                <button id="viewRecentLocationsBtn" data-translate="viewRecent">View Recent Locations</button>
+                <ul id="recentLocationsList"></ul>
+            </div>
+        </section>
+    </main>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js"></script>
+    <script>
+        // DOM Elements
+        const themeToggle = document.getElementById("themeToggle");
+        const searchButton = document.getElementById('searchButton');
+        const searchInput = document.getElementById('searchInput');
+        const unitsSelector = document.getElementById('units');
+        const windUnitsSelector = document.getElementById('wind-units');
+        const languageSelector = document.getElementById('language');
+        const hamburgerMenu = document.querySelector('.hamburger-menu');
+        const navMenu = document.querySelector('.nav-menu ul');
+        const recentLocationsEl = document.getElementById('recentLocations');
+        const viewRecentBtn = document.getElementById('viewRecentLocationsBtn');
+        const errorMessageEl = document.getElementById('errorMessage');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const currentWeatherSection = document.getElementById('current-weather');
+        const forecastSection = document.getElementById('forecast');
+        
+        const apiKey = "a6f6fef1470f473cb0694459230605"; // NOTE: API keys should ideally be kept secret on a server
+        let hourlyForecastChart; // Holds the chart instance
+
+        // FIXED: Implemented translations
+        const translations = {
+            en: {
+                searchPlaceholder: "Enter city or zip code",
+                humidity: "Humidity",
+                wind: "Wind",
+                forecast: "3-Day Forecast",
+                hourlyForecast: "Hourly Forecast",
+                settings: "Settings",
+                tempUnit: "Temperature Unit:",
+                windUnit: "Wind Speed Unit:",
+                language: "Language:",
+                alerts: "Weather Alerts:",
+                enableAlerts: "Enable Severe Weather Alerts",
+                reminders: "Daily Reminders:",
+                enableReminders: "Enable Morning Weather Brief",
+                locationMgmt: "Location Management",
+                saveLocation: "Save Current Location",
+                viewRecent: "View Recent Locations",
+                recentLocations: "Recent Locations",
+                currentWeather: "Current Weather",
+                forecastLink: "Forecast",
+                settingsLink: "Settings",
+                increaseFont: "Increase Font Size",
+                decreaseFont: "Decrease Font Size",
+                toggleContrast: "Toggle High Contrast",
+                high: "High",
+                low: "Low"
+            },
+            es: {
+                searchPlaceholder: "Ingrese ciudad o código postal",
+                humidity: "Humedad",
+                wind: "Viento",
+                forecast: "Pronóstico de 3 días",
+                hourlyForecast: "Pronóstico por hora",
+                settings: "Ajustes",
+                tempUnit: "Unidad de temperatura:",
+                windUnit: "Unidad de viento:",
+                language: "Idioma:",
+                alerts: "Alertas meteorológicas:",
+                enableAlerts: "Habilitar alertas de clima severo",
+                reminders: "Recordatorios diarios:",
+                enableReminders: "Habilitar informe meteorológico matutino",
+                locationMgmt: "Gestión de ubicaciones",
+                saveLocation: "Guardar ubicación actual",
+                viewRecent: "Ver ubicaciones recientes",
+                recentLocations: "Ubicaciones recientes",
+                currentWeather: "Clima actual",
+                forecastLink: "Pronóstico",
+                settingsLink: "Ajustes",
+                increaseFont: "Aumentar fuente",
+                decreaseFont: "Disminuir fuente",
+                toggleContrast: "Alternar alto contraste",
+                high: "Máx",
+                low: "Mín"
+            },
+            ja: {
+                searchPlaceholder: "都市名または郵便番号を入力",
+                humidity: "湿度",
+                wind: "風速",
+                forecast: "3日間の予報",
+                hourlyForecast: "時間ごとの予報",
+                settings: "設定",
+                tempUnit: "温度単位:",
+                windUnit: "風速単位:",
+                language: "言語:",
+                alerts: "気象警報:",
+                enableAlerts: "悪天候警報を有効にする",
+                reminders: "毎日のリマインダー:",
+                enableReminders: "朝の天気概要を有効にする",
+                locationMgmt: "場所の管理",
+                saveLocation: "現在の場所を保存",
+                viewRecent: "最近の場所を表示",
+                recentLocations: "最近の場所",
+                currentWeather: "現在の天気",
+                forecastLink: "予報",
+                settingsLink: "設定",
+                increaseFont: "文字を大きく",
+                decreaseFont: "文字を小さく",
+                toggleContrast: "ハイコントラスト切替",
+                high: "最高",
+                low: "最低"
+            },
+            ru: {
+                searchPlaceholder: "Введите город или почтовый индекс",
+                humidity: "Влажность",
+                wind: "Ветер",
+                forecast: "Прогноз на 3 дня",
+                hourlyForecast: "Почасовой прогноз",
+                settings: "Настройки",
+                tempUnit: "Единица измерения температуры:",
+                windUnit: "Единица скорости ветра:",
+                language: "Язык:",
+                alerts: "Оповещения о погоде:",
+                enableAlerts: "Включить оповещения о суровой погоде",
+                reminders: "Ежедневные напоминания:",
+                enableReminders: "Включить утреннюю сводку погоды",
+                locationMgmt: "Управление местоположениями",
+                saveLocation: "Сохранить текущее местоположение",
+                viewRecent: "Посмотреть недавние",
+                recentLocations: "Недавние местоположения",
+                currentWeather: "Текущая погода",
+                forecastLink: "Прогноз",
+                settingsLink: "Настройки",
+                increaseFont: "Увеличить шрифт",
+                decreaseFont: "Уменьшить шрифт",
+                toggleContrast: "Переключить контраст",
+                high: "Макс",
+                low: "Мин"
+            }
+        };
+        function updateLanguage() {
+            const lang = languageSelector.value;
+            const translation = translations[lang];
+
+            document.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.getAttribute('data-translate');
+                if (translation[key]) {
+                    // For placeholders
+                    if (el.tagName === 'INPUT' && el.placeholder) {
+                        el.placeholder = translation[key];
+                    } else {
+                        // For innerText
+                        el.innerText = translation[key];
+                    }
+                }
+            });
+            // Update weather data to reflect language change in descriptions
+            updateWeather();
+        }
+
+        // --- Event Listeners ---
+
+        // FIXED: Combined both 'load' event listeners
+        window.addEventListener('load', () => {
+            const lastSearchedCity = localStorage.getItem('lastSearchedCity') || 'New York';
+            searchInput.value = lastSearchedCity;
+            
+            // Load user preferences
+            unitsSelector.value = localStorage.getItem('units') || 'C';
+            windUnitsSelector.value = localStorage.getItem('wind-units') || 'km/h';
+            languageSelector.value = localStorage.getItem('language') || 'en';
+            
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeToggle.innerText = "Light Theme";
+            }
+
+            updateLanguage(); // This will also call updateWeather()
+            displayRecentLocations();
+        });
+
+        themeToggle.addEventListener("click", () => {
+            // FIXED: Only toggle 'body'. CSS will handle descendants.
+            document.body.classList.toggle("dark-mode");
+            
+            const isDarkMode = document.body.classList.contains("dark-mode");
+            themeToggle.innerText = isDarkMode ? "Light Theme" : "Dark Theme";
+            // Save theme preference
+            localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+        });
+
+        hamburgerMenu.addEventListener('click', function() {
+            navMenu.classList.toggle('active');
+            const expanded = hamburgerMenu.getAttribute('aria-expanded') === 'true' || false;
+            hamburgerMenu.setAttribute('aria-expanded', !expanded);
+        });
+
+        function handleSearch() {
+            const city = searchInput.value.trim();
+            if (city) {
+                fetchAllWeather(city);
+                // Save the searched city
+                localStorage.setItem('lastSearchedCity', city);
+                saveRecentLocation(city);
+                displayRecentLocations();
+            } else {
+                showError(languageSelector.value === 'es' ? 'Por favor, ingrese una ciudad.' : 'Please enter a city.');
+            }
+        }
+
+        searchButton.addEventListener('click', handleSearch);
+        searchInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                handleSearch();
+            }
+        });
+
+        // Update weather when settings change
+        unitsSelector.addEventListener('change', () => {
+            localStorage.setItem('units', unitsSelector.value);
+            updateWeather();
+        });
+        
+        windUnitsSelector.addEventListener('change', () => {
+            localStorage.setItem('wind-units', windUnitsSelector.value);
+            updateWeather();
+        });
+
+        languageSelector.addEventListener('change', () => {
+            localStorage.setItem('language', languageSelector.value);
+            updateLanguage();
+        });
+
+        viewRecentBtn.addEventListener('click', () => {
+            recentLocationsEl.style.display = recentLocationsEl.style.display === 'block' ? 'none' : 'block';
+        });
+
+        // --- Weather Fetching & Display ---
+
+        function showLoading() {
+            loadingSpinner.style.display = 'block';
+            currentWeatherSection.style.display = 'none';
+            forecastSection.style.display = 'none';
+            errorMessageEl.style.display = 'none';
+        }
+
+        function hideLoading() {
+            loadingSpinner.style.display = 'none';
+            currentWeatherSection.style.display = 'block';
+            forecastSection.style.display = 'block';
+        }
+
+        function showError(message) {
+            loadingSpinner.style.display = 'none';
+            errorMessageEl.innerText = message;
+            errorMessageEl.style.display = 'block';
+            currentWeatherSection.style.display = 'none';
+            forecastSection.style.display = 'none';
+        }
+
+        // Fetches all data for a new city
+        async function fetchAllWeather(city) {
+            showLoading();
+            const selectedLanguage = languageSelector.value;
+
+            try {
+                // Fetch current and forecast data in one call
+                const response = await fetch(`https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${city}&days=3&aqi=no&alerts=no&lang=${selectedLanguage}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error.message);
+                }
+
+                if (!data.current || !data.forecast) {
+                    throw new Error('Weather data is not available.');
+                }
+                
+                hideLoading();
+                displayWeather(data);
+                displayForecast(data);
+                displayHourlyForecast(data);
+
+            } catch (error) {
+                console.error("Error fetching weather:", error);
+                showError(error.message);
+            }
+        }
+
+        // Function to update weather display based on current settings (no full reload)
+        function updateWeather() {
+            const city = localStorage.getItem('lastSearchedCity') || 'New York';
+            if (city) {
+                fetchAllWeather(city);
+            }
+        }
+        function displayWeather(data) {
+            const selectedUnit = unitsSelector.value;
+            const selectedWindUnit = windUnitsSelector.value;
+            const lang = languageSelector.value;
+
+            const { temp_c, temp_f, wind_kph, wind_mph, humidity, condition } = data.current;
+            const cityName = data.location.name;
+
+            document.querySelector('.city').innerText = cityName;
+            document.querySelector('.description').innerText = condition.text;
+            document.querySelector('.weather-icon').src = condition.icon;
+            document.querySelector('.weather-icon').alt = condition.text; // Accessibility fix
+
+            // Temperature
+            const temperature = selectedUnit === 'C' ? temp_c : temp_f;
+            document.querySelector('.temp').innerText = `${temperature}°${selectedUnit}`;
+
+            // FIXED: Use pre-converted API value instead of manual calculation
+            const windSpeed = selectedWindUnit === 'km/h' ? wind_kph : wind_mph;
+            document.querySelector('.wind').innerText = `${translations[lang].wind}: ${windSpeed} ${selectedWindUnit}`;
+
+            document.querySelector('.humidity').innerText = `${translations[lang].humidity}: ${humidity}%`;
+        }
+
+        // FIXED: Updated to use selected units from DOM
+        function displayForecast(data) {
+            const forecastDaysEl = document.getElementById('forecastDays');
+            const forecastDays = data.forecast.forecastday;
+            forecastDaysEl.innerHTML = ""; // Clear previous forecast
+
+            const selectedUnit = unitsSelector.value;
+            const lang = languageSelector.value;
+
+            forecastDays.forEach(day => {
+                const { date, day: { maxtemp_c, mintemp_c, maxtemp_f, mintemp_f, condition } } = day;
+
+                const maxTemp = selectedUnit === 'C' ? maxtemp_c : maxtemp_f;
+                const minTemp = selectedUnit === 'C' ? mintemp_c : mintemp_f;
+
+                const dayCard = document.createElement('div');
+                dayCard.classList.add('forecast-card');
+                dayCard.innerHTML = `
+                    <h3>${new Date(date).toLocaleDateString(lang, { weekday: 'long' })}</h3>
+                    <img src="${condition.icon}" alt="${condition.text}" class="metric-icon">
+                    <p>${condition.text}</p>
+                    <p>${translations[lang].high}: ${maxTemp}°${selectedUnit} | ${translations[lang].low}: ${minTemp}°${selectedUnit}</p>
+                `;
+                forecastDaysEl.appendChild(dayCard);
+            });
+        }
+
+        // FIXED: This function now respects user's unit settings
+        function displayHourlyForecast(data) {
+            const hourlyData = data.forecast.forecastday[0].hour;
+            const ctx = document.getElementById('hourlyForecastChart').getContext('2d');
+
+            const selectedUnit = unitsSelector.value;
+            const selectedWindUnit = windUnitsSelector.value;
+
+            const labels = hourlyData.map(hour => new Date(hour.time).getHours() + ":00");
+            
+            // Select data based on user's unit choice
+            const temperatures = hourlyData.map(hour => (selectedUnit === 'C' ? hour.temp_c : hour.temp_f));
+            const windSpeeds = hourlyData.map(hour => (selectedWindUnit === 'km/h' ? hour.wind_kph : hour.wind_mph));
+            
+            // Precipitation is only in 'mm', so we don't convert
+            const precipitations = hourlyData.map(hour => hour.precip_mm);
+            
+            // Define labels based on selected units
+            const tempLabel = `Temperature (°${selectedUnit})`;
+            const windLabel = `Wind Speed (${selectedWindUnit})`;
+            const precipLabel = 'Precipitation (mm)';
+
+            if (hourlyForecastChart) {
+                hourlyForecastChart.destroy();
+            }
+
+            hourlyForecastChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: tempLabel,
+                            data: temperatures,
+                            backgroundColor: 'rgba(52, 152, 219, 0.6)',
+                        },
+                        {
+                            label: precipLabel,
+                            data: precipitations,
+                            backgroundColor: 'rgba(231, 76, 60, 0.6)',
+                        },
+                        {
+                            label: windLabel,
+                            data: windSpeeds,
+                            backgroundColor: 'rgba(46, 204, 113, 0.6)',
+                        },
+                    ]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                        },
+                    },
+                    responsive: true,
+                    maintainAspectRatio: true,
+                }
+            });
+        }
+        // --- Location Management ---
+
+        function saveRecentLocation(city) {
+            let recentLocations = JSON.parse(localStorage.getItem('recentLocations')) || [];
+            // Remove city if it already exists to avoid duplicates
+            recentLocations = recentLocations.filter(loc => loc.toLowerCase() !== city.toLowerCase());
+            
+            recentLocations.unshift(city); // Add new city to the beginning
+            
+            if (recentLocations.length > 5) {
+                recentLocations.pop(); // Limit to 5
+            }
+            localStorage.setItem('recentLocations', JSON.stringify(recentLocations));
+        }
+
+        function displayRecentLocations() {
+            const recentLocations = JSON.parse(localStorage.getItem('recentLocations')) || [];
+            
+            // Clear all *except* the title
+            recentLocationsEl.querySelectorAll('.recent-location').forEach(el => el.remove());
+
+            if (recentLocations.length > 0) {
+                recentLocationsEl.style.display = 'block';
+            }
+
+            recentLocations.forEach(city => {
+                const locationEl = document.createElement('div');
+                locationEl.classList.add('recent-location');
+                locationEl.innerText = city;
+
+                locationEl.addEventListener('click', () => {
+                    searchInput.value = city;
+                    fetchAllWeather(city);
+                    localStorage.setItem('lastSearchedCity', city);
+                });
+
+                recentLocationsEl.appendChild(locationEl);
+            });
+        }
+
+        // --- Accessibility ---
+
+        let currentFontSize = 16; // Base font size
+        document.getElementById("increaseFontSize").addEventListener("click", () => {
+            currentFontSize += 1;
+            document.body.style.fontSize = `${currentFontSize}px`;
+        });
+
+        document.getElementById("decreaseFontSize").addEventListener("click", () => {
+            currentFontSize -= 1;
+            document.body.style.fontSize = `${currentFontSize}px`;
+        });
+
+        document.getElementById("highContrastToggle").addEventListener("click", () => {
+            document.body.classList.toggle("high-contrast");
+        });
+
+    </script>
+</body>
+</html>
